@@ -26,3 +26,9 @@ See `Dockerfile`, `requirements.txt`, and `ops/build-and-deploy.sh` for the curr
 ## Notes
 
 Secrets are intentionally not committed to this repository.
+
+## Production deploy flow
+
+GitHub is the canonical source of truth for production. The app node polls `main`, detects new commits, builds a new container image, and rolls the Kubernetes deployment automatically.
+
+That means a push to this repository's `main` branch is picked up by production automatically.
