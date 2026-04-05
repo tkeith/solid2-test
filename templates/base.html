@@ -1,0 +1,106 @@
+{% import "_macros.html" as ui with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page_title %}{{ page_title }} · {% endif %}{{ site_name }}</title>
+  <meta name="theme-color" content="#0b1120">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <div class="page-background" aria-hidden="true">
+    <span class="bg-orb orb-a"></span>
+    <span class="bg-orb orb-b"></span>
+    <span class="bg-grid"></span>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="{{ url_for('home') }}">
+        <span class="brand-mark">M</span>
+        <span class="brand-copy">
+          <strong>{{ site_name }}</strong>
+          <small>self-hosted social</small>
+        </span>
+      </a>
+      <form class="nav-search" action="{{ url_for('search') }}" method="get">
+        <span class="search-icon">⌕</span>
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search people, posts, or #tags">
+      </form>
+      <nav class="nav-links">
+        <a class="{{ 'active' if request.path == url_for('home') else '' }}" href="{{ url_for('home') }}">Home</a>
+        <a class="{{ 'active' if request.path.startswith(url_for('explore')) else '' }}" href="{{ url_for('explore') }}">Explore</a>
+        {% if current_user %}
+          <a class="{{ 'active' if request.path.startswith('/notifications') else '' }}" href="{{ url_for('notifications_page') }}">Notifications{% if nav_notification_count %}<span class="badge">{{ nav_notification_count }}</span>{% endif %}</a>
+          <a class="{{ 'active' if request.path.startswith('/bookmarks') else '' }}" href="{{ url_for('bookmarks_page') }}">Bookmarks</a>
+          <a class="{{ 'active' if request.path.startswith('/messages') else '' }}" href="{{ url_for('messages_page') }}">Messages{% if nav_dm_count %}<span class="badge">{{ nav_dm_count }}</span>{% endif %}</a>
+          <a class="{{ 'active' if request.path.startswith('/u/' ~ current_user.username) else '' }}" href="{{ url_for('profile', username=current_user.username) }}">@{{ current_user.username }}</a>
+          <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button ghost" type="submit">Log out</button>
+          </form>
+        {% else %}
+          <a class="{{ 'active' if request.path.startswith('/login') else '' }}" href="{{ url_for('login') }}">Log in</a>
+          <a class="button primary" href="{{ url_for('register') }}">Create account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <div class="page-shell">
+    <main class="main-column">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <aside class="sidebar-column">
+      <section class="card sidebar-card">
+        <div class="sidebar-head">
+          <div>
+            <div class="eyebrow">Discover</div>
+            <h3>Trending</h3>
+          </div>
+          <span class="sidebar-pill">Live</span>
+        </div>
+        {% if sidebar_trends %}
+          <div class="trend-list">
+            {% for trend in sidebar_trends %}
+              <a class="trend-link" href="{{ url_for('tag_page', tag=trend.tag) }}">
+                <strong>#{{ trend.tag }}</strong>
+                <span class="muted">{{ trend.uses }} posts</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">Trending tags will appear once people start posting.</p>
+        {% endif %}
+      </section>
+      <section class="card sidebar-card">
+        <div class="sidebar-head">
+          <div>
+            <div class="eyebrow">Network</div>
+            <h3>Who to follow</h3>
+          </div>
+          <span class="sidebar-pill">Curated</span>
+        </div>
+        {% if sidebar_suggestions %}
+          <div class="suggestion-list">
+            {% for user in sidebar_suggestions[:4] %}
+              {{ ui.user_card(user) }}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">Create the first account and start building the graph.</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

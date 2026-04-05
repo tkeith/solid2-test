@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Notifications</h1>
+    <p class="muted">Follows, likes, replies, quotes, reposts, and mentions.</p>
+  </section>
+  {% if notifications %}
+    {% for notice in notifications %}
+      <article class="card notification-card {{ 'unread' if not notice.read_at else '' }}">
+        <div class="notification-head">
+          {{ ui.avatar(notice.actor, 'md') }}
+          <div>
+            <div>
+              <a class="display-name" href="{{ url_for('profile', username=notice.actor.username) }}">{{ notice.actor.display_name }}</a>
+              {% if notice.kind == 'follow' %} followed you
+              {% elif notice.kind == 'like' %} liked your post
+              {% elif notice.kind == 'reply' %} replied to your post
+              {% elif notice.kind == 'quote' %} quoted your post
+              {% elif notice.kind == 'repost' %} reposted your post
+              {% elif notice.kind == 'mention' %} mentioned you
+              {% endif %}
+              <span class="muted">· {{ notice.created_at|timeago }}</span>
+            </div>
+            {% if notice.post and not notice.post.deleted %}
+              <a class="notification-link" href="{{ url_for('post_detail', post_id=notice.post.id) }}">{{ notice.post.body|excerpt(140) if notice.post.body else 'View post' }}</a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('Nothing new', 'Your notifications will show up here.') }}
+  {% endif %}
+{% endblock %}

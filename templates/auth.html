@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <h1>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h1>
+    <p class="muted">{{ 'Join the conversation and start posting on Monadic.' if mode == 'register' else 'Log in to keep up with your network.' }}</p>
+    <form class="stack-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+      <label>
+        <span>Username</span>
+        <input class="text-input" type="text" name="username" required placeholder="monadic">
+      </label>
+      {% if mode == 'register' %}
+        <label>
+          <span>Display name</span>
+          <input class="text-input" type="text" name="display_name" required placeholder="Monadic Builder">
+        </label>
+      {% endif %}
+      <label>
+        <span>Password</span>
+        <input class="text-input" type="password" name="password" required placeholder="At least 8 characters">
+      </label>
+      <button class="button primary wide" type="submit">{{ 'Create account' if mode == 'register' else 'Log in' }}</button>
+    </form>
+    <p class="muted auth-switch">
+      {% if mode == 'register' %}
+        Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+      {% else %}
+        Need an account? <a href="{{ url_for('register') }}">Create one</a>
+      {% endif %}
+    </p>
+  </div>
+</section>
+{% endblock %}

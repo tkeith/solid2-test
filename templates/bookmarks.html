@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Bookmarks</h1>
+    <p class="muted">Posts you saved for later.</p>
+  </section>
+  {% if activities %}
+    {% for activity in activities %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('No bookmarks yet', 'Bookmark posts to find them again here.') }}
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>#{{ tag }}</h1>
+    <p class="muted">{{ usage_count }} tagged posts</p>
+  </section>
+  {% if activities %}
+    {% for activity in activities %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('Nothing tagged yet', 'No posts are using this hashtag yet.') }}
+  {% endif %}
+{% endblock %}

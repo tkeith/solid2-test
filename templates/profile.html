@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="profile-banner"{% if profile_user.banner_url %} style="background-image:url('{{ profile_user.banner_url }}')"{% endif %}></section>
+  <section class="card profile-card">
+    <div class="profile-top">
+      <div class="profile-avatar">{{ ui.avatar(profile_user, 'xl') }}</div>
+      <div class="profile-actions">
+        {% if current_user and current_user.id == profile_user.id %}
+          <a class="button secondary" href="{{ url_for('profile_settings') }}">Edit profile</a>
+        {% else %}
+          {{ ui.follow_button(profile_user, current_path) }}
+          {% if current_user %}
+            <form class="inline-form" method="post" action="{{ url_for('start_message') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="username" value="{{ profile_user.username }}">
+              <button class="button ghost" type="submit">Message</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="profile-heading">
+      <div class="eyebrow">Profile</div>
+      <h1>{{ profile_user.display_name }}</h1>
+      <div class="handle-chip">@{{ profile_user.username }}</div>
+    </div>
+
+    {% if profile_user.bio %}<p class="profile-bio">{{ profile_user.bio|linkify }}</p>{% endif %}
+    <div class="profile-meta muted">
+      {% if profile_user.location %}<span>{{ profile_user.location }}</span>{% endif %}
+      {% if profile_user.website %}<a href="{{ profile_user.website }}" target="_blank" rel="noopener noreferrer">{{ profile_user.website|excerpt(40) }}</a>{% endif %}
+      <span>Joined {{ profile_user.created_at|datefmt }}</span>
+    </div>
+
+    <div class="profile-stats-grid">
+      <a class="stat-pill" href="{{ url_for('following_page', username=profile_user.username) }}"><span class="stat-number">{{ profile_user.following_count }}</span><span class="stat-label">Following</span></a>
+      <a class="stat-pill" href="{{ url_for('followers_page', username=profile_user.username) }}"><span class="stat-number">{{ profile_user.followers_count }}</span><span class="stat-label">Followers</span></a>
+      <span class="stat-pill"><span class="stat-number">{{ profile_user.post_count }}</span><span class="stat-label">Posts</span></span>
+      <span class="stat-pill"><span class="stat-number">{{ profile_user.like_received_count }}</span><span class="stat-label">Likes earned</span></span>
+    </div>
+
+    <div class="tab-row profile-tabs">
+      <a class="tab {{ 'active' if tab == 'posts' else '' }}" href="{{ url_for('profile', username=profile_user.username, tab='posts') }}">Posts</a>
+      <a class="tab {{ 'active' if tab == 'replies' else '' }}" href="{{ url_for('profile', username=profile_user.username, tab='replies') }}">Replies</a>
+      <a class="tab {{ 'active' if tab == 'media' else '' }}" href="{{ url_for('profile', username=profile_user.username, tab='media') }}">Media</a>
+      <a class="tab {{ 'active' if tab == 'likes' else '' }}" href="{{ url_for('profile', username=profile_user.username, tab='likes') }}">Likes</a>
+    </div>
+  </section>
+
+  {% if current_user and current_user.id == profile_user.id and tab == 'posts' %}
+    {{ ui.composer(title='Post as ' ~ profile_user.display_name, next_url=current_path) }}
+  {% endif %}
+
+  {% if activities %}
+    {% for activity in activities %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('Nothing to show', 'There is no content in this tab yet.') }}
+  {% endif %}
+{% endblock %}

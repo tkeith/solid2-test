@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Settings</h1>
+    <p class="muted">Edit your profile, branding, and password.</p>
+  </section>
+  <form class="card stack-form" method="post" action="{{ url_for('profile_settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><span>Username</span><input class="text-input" type="text" name="username" value="{{ profile_user.username }}" required></label>
+    <label><span>Display name</span><input class="text-input" type="text" name="display_name" value="{{ profile_user.display_name }}" required></label>
+    <label><span>Bio</span><textarea class="text-input" name="bio" rows="4">{{ profile_user.bio }}</textarea></label>
+    <label><span>Location</span><input class="text-input" type="text" name="location" value="{{ profile_user.location }}"></label>
+    <label><span>Website</span><input class="text-input" type="text" name="website" value="{{ profile_user.website }}" placeholder="https://example.com"></label>
+    <label><span>Avatar URL</span><input class="text-input" type="text" name="avatar_url" value="{{ profile_user.avatar_url }}"></label>
+    <label><span>Banner URL</span><input class="text-input" type="text" name="banner_url" value="{{ profile_user.banner_url }}"></label>
+    <button class="button primary" type="submit">Save profile</button>
+  </form>
+  <form class="card stack-form" method="post" action="{{ url_for('password_settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Change password</h2>
+    <label><span>Current password</span><input class="text-input" type="password" name="current_password" required></label>
+    <label><span>New password</span><input class="text-input" type="password" name="new_password" required></label>
+    <label><span>Confirm new password</span><input class="text-input" type="password" name="confirm_password" required></label>
+    <button class="button secondary" type="submit">Update password</button>
+  </form>
+{% endblock %}

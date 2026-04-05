@@ -1,0 +1,28 @@
+# Monadic
+
+Monadic is a self-hosted social web app with profiles, follows, posts, replies, likes, reposts, direct messages, search, and hashtag discovery.
+
+## Stack
+
+- Python / Flask
+- PostgreSQL
+- Redis
+- Kubernetes (K3s)
+- Caddy at the edge
+
+## Local configuration
+
+The app is configured through environment variables:
+
+- `SECRET_KEY`
+- `DATABASE_URL`
+- `REDIS_URL`
+- `HOST`
+- `PORT`
+- `APP_TITLE`
+
+See `Dockerfile`, `requirements.txt`, and `ops/build-and-deploy.sh` for the current deployment flow.
+
+## Notes
+
+Secrets are intentionally not committed to this repository.

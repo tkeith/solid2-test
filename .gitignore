@@ -1,0 +1,5 @@
+.kube/
+__pycache__/
+*.pyc
+*.pyo
+*.bak.*

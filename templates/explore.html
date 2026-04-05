@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Explore</h1>
+    <p class="muted">Catch up on what is happening across the network.</p>
+  </section>
+  <section class="section-header"><h2>Popular now</h2></section>
+  {% if popular_activities %}
+    {% for activity in popular_activities %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('No popular posts yet', 'Likes, replies, and reposts will surface activity here.') }}
+  {% endif %}
+  <section class="section-header"><h2>Latest</h2></section>
+  {% for activity in latest_activities %}
+    {{ ui.post_card(activity) }}
+  {% endfor %}
+{% endblock %}

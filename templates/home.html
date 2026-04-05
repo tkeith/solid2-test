@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  {% if not current_user %}
+    <section class="card hero-card">
+      <div class="eyebrow">Self-hosted social software</div>
+      <h1>Own your social space.</h1>
+      <p class="lede muted">Monadic brings profiles, feeds, direct messages, and conversation to your own domain with a premium, calm interface.</p>
+      <div class="hero-pills">
+        <span class="hero-pill">Profiles</span>
+        <span class="hero-pill">Replies & threads</span>
+        <span class="hero-pill">Likes & reposts</span>
+        <span class="hero-pill">Search & hashtags</span>
+        <span class="hero-pill">Private messages</span>
+        <span class="hero-pill">Your own data</span>
+      </div>
+      <div class="hero-actions">
+        <a class="button primary" href="{{ url_for('register') }}">Create account</a>
+        <a class="button secondary" href="{{ url_for('login') }}">Log in</a>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if current_user %}
+    <section class="card feed-overview">
+      <div>
+        <div class="eyebrow">Home timeline</div>
+        <h1>Welcome back, {{ current_user.display_name }}.</h1>
+        <p class="muted">Post updates, keep up with your network, and jump back into the conversation.</p>
+      </div>
+      <div class="feed-overview-grid">
+        <div class="overview-chip"><span class="overview-number">{{ nav_notification_count }}</span><span class="muted">new notifications</span></div>
+        <div class="overview-chip"><span class="overview-number">{{ nav_dm_count }}</span><span class="muted">unread messages</span></div>
+        <div class="overview-chip"><span class="overview-number">{{ 'Following' if feed == 'following' else 'For you' }}</span><span class="muted">current feed</span></div>
+      </div>
+    </section>
+    <section class="card tabs-card tabs-shell">
+      <a class="tab {{ 'active' if feed == 'for-you' else '' }}" href="{{ url_for('home', feed='for-you') }}">For you</a>
+      <a class="tab {{ 'active' if feed == 'following' else '' }}" href="{{ url_for('home', feed='following') }}">Following</a>
+    </section>
+    {{ ui.composer(title='Share an update', placeholder="What's happening?", next_url=current_path) }}
+  {% endif %}
+
+  <section class="section-header">
+    <div>
+      <div class="eyebrow">Timeline</div>
+      <h2>{{ 'Following feed' if feed == 'following' else 'Latest posts' }}</h2>
+    </div>
+  </section>
+  {% if activities %}
+    {% for activity in activities %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('Nothing yet', 'This feed is empty right now. Start following people or publish the first post.') }}
+  {% endif %}
+{% endblock %}

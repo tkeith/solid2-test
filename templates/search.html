@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card search-card">
+    <h1>Search</h1>
+    <form class="nav-search nav-search-page" action="{{ url_for('search') }}" method="get">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search by @user, keyword, or #tag">
+      <button class="button primary" type="submit">Search</button>
+    </form>
+  </section>
+  {% if q %}
+    <section class="section-header"><h2>People</h2></section>
+    {% if users %}
+      {% for user in users %}{{ ui.user_card(user) }}{% endfor %}
+    {% else %}{{ ui.empty_state('No matching users', 'Try another username or name.') }}{% endif %}
+    <section class="section-header"><h2>Matching tags</h2></section>
+    <section class="card tag-list-card">
+      {% if tags %}
+        <div class="tag-list">
+          {% for tag in tags %}
+            <a class="tag-pill" href="{{ url_for('tag_page', tag=tag.tag) }}">#{{ tag.tag }} <span>{{ tag.uses }}</span></a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No matching tags.</p>
+      {% endif %}
+    </section>
+    <section class="section-header"><h2>Posts</h2></section>
+    {% if activities %}
+      {% for activity in activities %}
+        {{ ui.post_card(activity) }}
+      {% endfor %}
+    {% else %}
+      {{ ui.empty_state('No matching posts', 'Try broader keywords or another phrase.') }}
+    {% endif %}
+  {% else %}
+    {{ ui.empty_state('Search the network', 'Look up people, hashtags, and post text from anywhere on the site.') }}
+  {% endif %}
+{% endblock %}

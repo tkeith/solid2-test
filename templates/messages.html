@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Messages</h1>
+    <p class="muted">Start private one-on-one conversations.</p>
+  </section>
+  <form class="card stack-form" method="post" action="{{ url_for('start_message') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><span>Username</span><input class="text-input" type="text" name="username" value="{{ prefill_to }}" placeholder="@username" required></label>
+    <label><span>Optional opening message</span><textarea class="text-input" name="body" rows="4" placeholder="Say hello..."></textarea></label>
+    <button class="button primary" type="submit">Open conversation</button>
+  </form>
+  {% if threads %}
+    {% for thread in threads %}
+      <a class="card thread-card {{ 'unread' if thread.unread else '' }}" href="{{ url_for('message_thread', thread_id=thread.id) }}">
+        {{ ui.avatar(thread.other_user, 'lg') }}
+        <div class="thread-body">
+          <div class="thread-title">
+            <strong>{{ thread.other_user.display_name }}</strong>
+            <span class="muted">@{{ thread.other_user.username }}</span>
+            {% if thread.unread %}<span class="badge">new</span>{% endif %}
+          </div>
+          <p class="muted">{{ thread.last_message_excerpt|excerpt(100) }}</p>
+        </div>
+        <div class="muted">{{ thread.updated_at|timeago }}</div>
+      </a>
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('No conversations yet', 'Open a message thread with another user to see it here.') }}
+  {% endif %}
+{% endblock %}

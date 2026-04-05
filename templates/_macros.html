@@ -1,0 +1,194 @@
+{% macro avatar(user, size='md') -%}
+  {% if user.avatar_url %}
+    <img class="avatar avatar-{{ size }}" src="{{ user.avatar_url }}" alt="{{ user.display_name }}">
+  {% else %}
+    <div class="avatar avatar-{{ size }} avatar-fallback">{{ user.initials }}</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro follow_button(user, next_url=None) -%}
+  {% if current_user and current_user.id != user.id %}
+    <form class="inline-form" method="post" action="{{ url_for('follow_toggle', username=user.username) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url or current_path }}">
+      <button class="button {{ 'secondary' if user.viewer_is_following else 'primary' }}" type="submit">
+        <span class="button-icon">{{ '✓' if user.viewer_is_following else '+' }}</span>
+        <span>{{ 'Following' if user.viewer_is_following else 'Follow' }}</span>
+      </button>
+    </form>
+  {% endif %}
+{%- endmacro %}
+
+{% macro user_card(user, next_url=None) -%}
+  <article class="card user-card">
+    <a class="user-card-avatar" href="{{ url_for('profile', username=user.username) }}">{{ avatar(user, 'lg') }}</a>
+    <div class="user-card-body">
+      <div class="user-card-head">
+        <div>
+          <a class="display-name" href="{{ url_for('profile', username=user.username) }}">{{ user.display_name }}</a>
+          <div class="muted">@{{ user.username }}</div>
+        </div>
+        {{ follow_button(user, next_url) }}
+      </div>
+      {% if user.bio %}<p class="bio-snippet">{{ user.bio|excerpt(120) }}</p>{% endif %}
+      <div class="mini-stats muted">
+        <span><strong>{{ user.followers_count or 0 }}</strong> followers</span>
+        <span><strong>{{ user.post_count or 0 }}</strong> posts</span>
+      </div>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro composer(title='Compose', placeholder="What's happening?", reply_to_id=None, quote_post=None, submit_label='Post', next_url=None, redirect_to_post=False) -%}
+  <section class="card composer-card">
+    <div class="composer-shell">
+      {% if current_user %}
+        <div class="composer-avatar-wrap">{{ avatar(current_user, 'lg') }}</div>
+      {% endif %}
+      <div class="composer-main">
+        <div class="composer-head">
+          <div>
+            <div class="eyebrow">Compose</div>
+            <h2>{{ title }}</h2>
+          </div>
+          <span class="composer-hint">280 chars max</span>
+        </div>
+        <form class="composer-form" method="post" action="{{ url_for('compose') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ next_url or current_path }}">
+          {% if reply_to_id %}<input type="hidden" name="reply_to_id" value="{{ reply_to_id }}">{% endif %}
+          {% if quote_post %}<input type="hidden" name="quote_post_id" value="{{ quote_post.id }}">{% endif %}
+          {% if redirect_to_post %}<input type="hidden" name="redirect_to_post" value="1">{% endif %}
+          <textarea class="composer-textarea" name="body" rows="4" maxlength="280" placeholder="{{ placeholder }}" data-char-input></textarea>
+          <div class="field-caption">Mentions, hashtags, and links are supported. Add an image with a URL below.</div>
+          <input class="text-input subtle-input" type="text" name="image_url" placeholder="Optional image URL">
+          {% if quote_post %}
+            <div class="quote-preview">
+              {% if quote_post.deleted %}
+                <div class="muted">Original post unavailable.</div>
+              {% else %}
+                <div class="quote-preview-head">
+                  {{ avatar(quote_post.author, 'sm') }}
+                  <div>
+                    <strong>{{ quote_post.author.display_name }}</strong>
+                    <span class="muted">@{{ quote_post.author.username }}</span>
+                  </div>
+                </div>
+                {% if quote_post.body %}<div class="rich-text">{{ quote_post.body|linkify }}</div>{% endif %}
+                {% if quote_post.image_url %}<img class="embedded-image" src="{{ quote_post.image_url }}" alt="Embedded media">{% endif %}
+              {% endif %}
+            </div>
+          {% endif %}
+          <div class="composer-footer">
+            <span class="muted char-counter" data-char-count>0 / 280</span>
+            <button class="button primary" type="submit">{{ submit_label }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+{%- endmacro %}
+
+{% macro post_card(activity, show_actions=True) -%}
+  {% set post = activity.post %}
+  <article class="card post-card">
+    {% if activity.kind == 'repost' and activity.actor %}
+      <div class="activity-line"><span class="activity-icon">↻</span><a href="{{ url_for('profile', username=activity.actor.username) }}">{{ activity.actor.display_name }}</a> reposted</div>
+    {% endif %}
+    <div class="post-shell">
+      <a class="post-avatar" href="{{ url_for('profile', username=post.author.username) }}">{{ avatar(post.author, 'lg') }}</a>
+      <div class="post-main">
+        <div class="post-meta">
+          <a class="display-name" href="{{ url_for('profile', username=post.author.username) }}">{{ post.author.display_name }}</a>
+          <a class="muted" href="{{ url_for('profile', username=post.author.username) }}">@{{ post.author.username }}</a>
+          <span class="muted">·</span>
+          <a class="muted" href="{{ url_for('post_detail', post_id=post.id) }}">{{ post.created_at|timeago }}</a>
+        </div>
+        {% if post.reply_to_user %}
+          <div class="reply-line">Replying to <a href="{{ url_for('profile', username=post.reply_to_user.username) }}">@{{ post.reply_to_user.username }}</a></div>
+        {% endif %}
+        {% if post.body %}<div class="rich-text">{{ post.body|linkify }}</div>{% endif %}
+        {% if post.image_url %}<img class="post-image" src="{{ post.image_url }}" alt="Post media">{% endif %}
+        {% if post.quote_post %}
+          <a class="quote-box" href="{{ url_for('post_detail', post_id=post.quote_post.id) if not post.quote_post.deleted else '#' }}">
+            {% if post.quote_post.deleted %}
+              <div class="muted">Original post unavailable.</div>
+            {% else %}
+              <div class="quote-preview-head">
+                {{ avatar(post.quote_post.author, 'sm') }}
+                <div>
+                  <strong>{{ post.quote_post.author.display_name }}</strong>
+                  <span class="muted">@{{ post.quote_post.author.username }}</span>
+                </div>
+              </div>
+              {% if post.quote_post.body %}<div class="rich-text compact">{{ post.quote_post.body|linkify }}</div>{% endif %}
+              {% if post.quote_post.image_url %}<img class="embedded-image" src="{{ post.quote_post.image_url }}" alt="Quoted media">{% endif %}
+            {% endif %}
+          </a>
+        {% endif %}
+        {% if show_actions %}
+          <div class="metric-row">
+            <a class="metric-button" href="{{ url_for('post_detail', post_id=post.id) }}">
+              <span class="metric-icon">↩</span><span>Reply</span><span class="metric-count">{{ post.reply_count }}</span>
+            </a>
+            {% if current_user %}
+              <a class="metric-button" href="{{ url_for('quote_post', post_id=post.id) }}">
+                <span class="metric-icon">❝</span><span>Quote</span>
+              </a>
+              <form class="inline-form" method="post" action="{{ url_for('repost_toggle', post_id=post.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ current_path }}">
+                <button class="metric-button {{ 'active' if post.viewer_reposted else '' }}" type="submit">
+                  <span class="metric-icon">↻</span><span>Repost</span><span class="metric-count">{{ post.repost_count }}</span>
+                </button>
+              </form>
+              <form class="inline-form" method="post" action="{{ url_for('like_toggle', post_id=post.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ current_path }}">
+                <button class="metric-button {{ 'active' if post.viewer_liked else '' }}" type="submit">
+                  <span class="metric-icon">♥</span><span>Like</span><span class="metric-count">{{ post.like_count }}</span>
+                </button>
+              </form>
+              <form class="inline-form" method="post" action="{{ url_for('bookmark_toggle', post_id=post.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ current_path }}">
+                <button class="metric-button {{ 'active' if post.viewer_bookmarked else '' }}" type="submit">
+                  <span class="metric-icon">✦</span><span>Save</span>
+                </button>
+              </form>
+              {% if post.can_delete %}
+                <form class="inline-form" method="post" action="{{ url_for('delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ current_path }}">
+                  <button class="metric-button danger" type="submit">
+                    <span class="metric-icon">🗑</span><span>Delete</span>
+                  </button>
+                </form>
+              {% endif %}
+            {% else %}
+              <span class="metric-chip"><span class="metric-icon">↻</span><span>{{ post.repost_count }}</span></span>
+              <span class="metric-chip"><span class="metric-icon">♥</span><span>{{ post.like_count }}</span></span>
+            {% endif %}
+            <button class="metric-button" type="button" data-copy-url="{{ url_for('post_detail', post_id=post.id, _external=True) }}">
+              <span class="metric-icon">↗</span><span>Share</span>
+            </button>
+          </div>
+        {% else %}
+          <div class="post-summary-line muted">
+            <span>💬 {{ post.reply_count }}</span>
+            <span>↻ {{ post.repost_count }}</span>
+            <span>♥ {{ post.like_count }}</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro empty_state(title, body) -%}
+  <section class="card empty-state">
+    <div class="empty-icon">✦</div>
+    <h3>{{ title }}</h3>
+    <p class="muted">{{ body }}</p>
+  </section>
+{%- endmacro %}

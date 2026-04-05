@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="section-header"><h2>Thread</h2></section>
+  {% for ancestor in ancestors %}
+    {{ ui.post_card({'kind':'post','post':ancestor,'actor':None}, show_actions=false) }}
+  {% endfor %}
+  {{ ui.post_card({'kind':'post','post':post,'actor':None}) }}
+  {% if current_user %}
+    {{ ui.composer(title='Reply to @' ~ post.author.username, placeholder='Post your reply', reply_to_id=post.id, submit_label='Reply', next_url=url_for('post_detail', post_id=post.id)) }}
+  {% else %}
+    <section class="card empty-state"><h3>Join the thread</h3><p class="muted"><a href="{{ url_for('register', next=url_for('post_detail', post_id=post.id)) }}">Create an account</a> to reply.</p></section>
+  {% endif %}
+  <section class="section-header"><h2>Replies</h2></section>
+  {% if replies %}
+    {% for activity in replies %}
+      {{ ui.post_card(activity) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('No replies yet', 'Be the first to reply to this post.') }}
+  {% endif %}
+{% endblock %}

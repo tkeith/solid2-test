@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>{{ 'Followers' if list_kind == 'followers' else 'Following' }}</h1>
+    <p class="muted">@{{ profile_user.username }}</p>
+  </section>
+  {% if users %}
+    {% for user in users %}
+      {{ ui.user_card(user) }}
+    {% endfor %}
+  {% else %}
+    {{ ui.empty_state('No users yet', 'This list is empty right now.') }}
+  {% endif %}
+{% endblock %}

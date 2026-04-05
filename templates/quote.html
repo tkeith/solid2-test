@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card">
+    <h1>Quote post</h1>
+    <p class="muted">Add your own thoughts and share this post with your followers.</p>
+  </section>
+  {{ ui.composer(title='Add your take', placeholder='Say something about this post', quote_post=target_post, submit_label='Publish quote', next_url=current_path, redirect_to_post=true) }}
+  {{ ui.post_card({'kind':'post','post':target_post,'actor':None}, show_actions=false) }}
+{% endblock %}

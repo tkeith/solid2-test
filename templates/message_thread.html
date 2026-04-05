@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+  <section class="card page-card dm-header">
+    <div class="dm-user">{{ ui.avatar(other_user, 'lg') }} <div><h1>{{ other_user.display_name }}</h1><p class="muted">@{{ other_user.username }}</p></div></div>
+    <div class="dm-actions">{{ ui.follow_button(other_user, current_path) }}</div>
+  </section>
+  <section class="card message-list-card">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="message-row {{ 'mine' if current_user.id == message.sender.id else '' }}">
+          <div class="message-bubble">
+            <div class="message-meta">{{ message.sender.display_name }} · {{ message.created_at|timeago }}</div>
+            <div class="rich-text">{{ message.body|linkify }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No messages yet.</p>
+    {% endif %}
+  </section>
+  <form class="card stack-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><span>Reply</span><textarea class="text-input" name="body" rows="4" placeholder="Write a message..."></textarea></label>
+    <button class="button primary" type="submit">Send</button>
+  </form>
+{% endblock %}
