@@ -14,3 +14,8 @@ Push changes to the bare repository on the app node and the post-receive hook wi
 ```bash
 git push production main
 ```
+
+## GitHub canonical production flow
+
+Production now polls the `main` branch of this GitHub repository every minute.
+When a new commit appears, the app node automatically pulls it, builds a new image, and rolls out the Kubernetes deployment.
