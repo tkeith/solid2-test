@@ -1,0 +1,29 @@
+{{PUBLIC_DOMAIN}} {
+    encode gzip zstd
+
+    handle /ops/prometheus* {
+        basicauth {
+            {{OPS_BASIC_AUTH_USER}} {{OPS_BASIC_AUTH_HASH}}
+        }
+        reverse_proxy {{APP_PRIVATE_IP}}:9090
+    }
+
+    handle /ops/alerts* {
+        basicauth {
+            {{OPS_BASIC_AUTH_USER}} {{OPS_BASIC_AUTH_HASH}}
+        }
+        reverse_proxy {{APP_PRIVATE_IP}}:9093
+    }
+
+    handle {
+        reverse_proxy {{APP_PRIVATE_IP}}:80
+    }
+}
+
+www.{{PUBLIC_DOMAIN}} {
+    redir https://{{PUBLIC_DOMAIN}}{uri} permanent
+}
+
+http://{{EDGE_PUBLIC_IP}} {
+    redir https://{{PUBLIC_DOMAIN}}{uri} permanent
+}

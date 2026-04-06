@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync Monadic from GitHub and deploy if changed
+After=network-online.target docker.service k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/monadic-github-sync-deploy.sh

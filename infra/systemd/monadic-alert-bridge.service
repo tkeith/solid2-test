@@ -1,0 +1,19 @@
+[Unit]
+Description=Monadic Alertmanager to ntfy bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/default/monadic-alert-bridge
+ExecStart=/usr/bin/python3 -u /opt/monadic-alerts/bridge.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/opt/monadic-alerts
+
+[Install]
+WantedBy=multi-user.target

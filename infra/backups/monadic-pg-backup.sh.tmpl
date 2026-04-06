@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PGPASSWORD='{{DB_PASSWORD}}'
+BACKUP_ROOT=/var/backups/monadic/postgres
+OFFSITE_USER={{BACKUP_OFFSITE_USER}}
+OFFSITE_HOST={{APP_PRIVATE_IP}}
+OFFSITE_DIR=/srv/monadic-backups/postgres
+SSH_KEY={{BACKUP_KEY_PATH}}
+METRICS_DIR=/var/lib/prometheus/node-exporter-textfile
+TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
+FILE="$BACKUP_ROOT/{{DB_NAME}}-$TIMESTAMP.dump"
+TMP="$FILE.tmp"
+mkdir -p "$BACKUP_ROOT" "$METRICS_DIR"
+pg_dump -h 127.0.0.1 -U {{DB_USER}} -d {{DB_NAME}} -Fc -f "$TMP"
+mv "$TMP" "$FILE"
+sha256sum "$FILE" > "$FILE.sha256"
+ln -sfn "$(basename "$FILE")" "$BACKUP_ROOT/latest.dump"
+rsync -az --chmod=F600,D700 -e "ssh -i $SSH_KEY -o StrictHostKeyChecking=yes" "$FILE" "$FILE.sha256" "$OFFSITE_USER@$OFFSITE_HOST:$OFFSITE_DIR/"
+find "$BACKUP_ROOT" -maxdepth 1 -type f -name '{{DB_NAME}}-*.dump' -mtime +14 -delete
+find "$BACKUP_ROOT" -maxdepth 1 -type f -name '{{DB_NAME}}-*.dump.sha256' -mtime +14 -delete
+cat >"$METRICS_DIR/monadic_backup.prom" <<METRICS
+# HELP monadic_backup_last_success_timestamp_seconds Last successful PostgreSQL backup completion time.
+# TYPE monadic_backup_last_success_timestamp_seconds gauge
+monadic_backup_last_success_timestamp_seconds $(date +%s)
+# HELP monadic_backup_last_success Whether the last PostgreSQL backup succeeded.
+# TYPE monadic_backup_last_success gauge
+monadic_backup_last_success 1
+METRICS

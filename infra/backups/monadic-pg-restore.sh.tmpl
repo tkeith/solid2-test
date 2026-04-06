@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+BACKUP_FILE=${1:-}
+if [ -z "$BACKUP_FILE" ] || [ ! -f "$BACKUP_FILE" ]; then
+  echo "usage: $0 /path/to/backup.dump" >&2
+  exit 1
+fi
+export PGPASSWORD='{{DB_PASSWORD}}'
+sudo -u postgres psql -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='{{DB_NAME}}' AND pid <> pg_backend_pid();"
+sudo -u postgres dropdb --if-exists {{DB_NAME}}
+sudo -u postgres createdb -O {{DB_USER}} {{DB_NAME}}
+pg_restore -h 127.0.0.1 -U {{DB_USER}} -d {{DB_NAME}} --clean --if-exists "$BACKUP_FILE"
+echo "restore complete: $BACKUP_FILE"

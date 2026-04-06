@@ -1,21 +1,21 @@
 # Monadic deployment operations
 
-## Manual deploy
+## Manual deploy on the app node
 
 ```bash
 cd /opt/monadic-src
 /opt/monadic-src/ops/build-and-deploy.sh
 ```
 
-## Git push deploy
-
-Push changes to the bare repository on the app node and the post-receive hook will rebuild and roll out the app:
-
-```bash
-git push production main
-```
-
 ## GitHub canonical production flow
 
-Production now polls the `main` branch of this GitHub repository every minute.
-When a new commit appears, the app node automatically pulls it, builds a new image, and rolls out the Kubernetes deployment.
+Production polls the `main` branch of this repository every minute.
+When a new commit appears, the app node automatically:
+
+1. fetches the repo
+2. checks out the new commit
+3. builds a new container image
+4. pushes it to the private registry
+5. rolls the Kubernetes deployment
+
+That means a normal push to `main` is enough to update production.

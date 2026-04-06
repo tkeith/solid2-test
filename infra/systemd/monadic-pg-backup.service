@@ -1,0 +1,8 @@
+[Unit]
+Description=Monadic PostgreSQL backup
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/monadic-pg-backup.sh

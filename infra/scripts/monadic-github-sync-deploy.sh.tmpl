@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+exec 9>/run/monadic-github-sync.lock
+flock -n 9 || exit 0
+REPO_DIR={{MONADIC_REPO_DIR}}
+REMOTE={{GITHUB_REPO_SSH}}
+BRANCH=main
+SSH_KEY={{GITHUB_DEPLOY_KEY_PATH}}
+SSH_OPTS="ssh -i ${SSH_KEY} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+mkdir -p /var/lib/monadic-github-sync
+if [ ! -d "$REPO_DIR/.git" ]; then
+  GIT_SSH_COMMAND="$SSH_OPTS" git clone "$REMOTE" "$REPO_DIR"
+fi
+cd "$REPO_DIR"
+git remote set-url origin "$REMOTE"
+CURRENT=$(git rev-parse HEAD 2>/dev/null || echo none)
+GIT_SSH_COMMAND="$SSH_OPTS" git fetch --prune origin "$BRANCH"
+REMOTE_HEAD=$(git rev-parse "origin/$BRANCH")
+LAST_DEPLOYED=$(cat /var/lib/monadic-github-sync/last_deployed_commit 2>/dev/null || echo none)
+echo "[$(date -u +%FT%TZ)] current=$CURRENT remote=$REMOTE_HEAD last_deployed=$LAST_DEPLOYED"
+if [ "$CURRENT" = "$REMOTE_HEAD" ] && [ "$LAST_DEPLOYED" = "$REMOTE_HEAD" ]; then
+  echo "No changes detected."
+  exit 0
+fi
+git checkout -B "$BRANCH" "origin/$BRANCH"
+git clean -fdx -e .last_deployed_image
+"$REPO_DIR/ops/build-and-deploy.sh"
+echo "$REMOTE_HEAD" >/var/lib/monadic-github-sync/last_deployed_commit
+echo "$(date -u +%FT%TZ) $REMOTE_HEAD" >/var/lib/monadic-github-sync/last_deploy_info
